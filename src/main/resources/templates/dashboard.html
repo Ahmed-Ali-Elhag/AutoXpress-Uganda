@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{dash.title}">Dashboard — AutoXpress Uganda Limited</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css?v=6">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-top">
+        <a href="/" class="brand">
+            <span class="brand-mark">AX</span>
+            <span class="brand-info">
+                <strong th:text="#{app.brand}">AutoXpress Uganda Ltd</strong>
+                <small th:text="#{app.location}">Kisenyi, Kampala</small>
+            </span>
+        </a>
+        <div class="nav-actions">
+            <a href="/password" class="pass-btn" th:title="#{nav.password}" aria-label="Change Password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                </svg>
+            </a>
+            <a class="lang-btn"
+               th:href="@{/(lang=${#locale.language == 'ar' ? 'en' : 'ar'})}"
+               th:text="#{nav.switchLang}">ar</a>
+            <form method="post" action="/logout" class="logout-form">
+                <button type="submit" class="logout-btn" th:text="#{nav.logout}">Logout</button>
+            </form>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a href="/" class="active" th:text="#{nav.dashboard}">Dashboard</a>
+        <a href="/inventory" th:text="#{nav.inventory}">Inventory</a>
+        <a href="/sales" th:text="#{nav.sales}">Sales &amp; Credit</a>
+        <a href="/clinic" th:text="#{nav.clinic}">Tire Clinic</a>
+    </div>
+</nav>
+
+<main class="container">
+    <h1 th:text="#{dash.heading}">Operations Dashboard</h1>
+    <p class="subtitle" th:text="#{dash.subtitle}">Live summary from the 3 core MySQL tables.</p>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label" th:text="#{dash.kpi.invValue}">Total Inventory Cost Value</div>
+            <div class="kpi-value" th:text="'UGX ' + ${#numbers.formatDecimal(inventoryValue, 1, 'COMMA', 0, 'POINT')}">UGX 0</div>
+            <div class="kpi-note" th:text="${totalUnits} + ' ' + #{dash.kpi.unitsSuffix}">0 units</div>
+        </div>
+
+        <div class="kpi-card red">
+            <div class="kpi-label" th:text="#{dash.kpi.lowStock}">Low-Stock Items (&le; 5)</div>
+            <div class="kpi-value" th:text="${lowStockCount} + ' ' + #{dash.kpi.itemsSuffix}">0 Items</div>
+            <div class="kpi-note" th:text="#{dash.kpi.restockNote}">Needs restocking soon</div>
+        </div>
+
+        <div class="kpi-card green">
+            <div class="kpi-label" th:text="#{dash.kpi.cashSales}">Total Cash Sales</div>
+            <div class="kpi-value" th:text="'UGX ' + ${#numbers.formatDecimal(cashSales, 1, 'COMMA', 0, 'POINT')}">UGX 0</div>
+            <div class="kpi-note" th:text="#{dash.kpi.profitPrefix} + ' ' + ${#numbers.formatDecimal(totalProfit, 1, 'COMMA', 0, 'POINT')}">Profit</div>
+        </div>
+
+        <div class="kpi-card blue">
+            <div class="kpi-label" th:text="#{dash.kpi.deferred}">Deferred Receivables</div>
+            <div class="kpi-value" th:text="'UGX ' + ${#numbers.formatDecimal(deferredBalances, 1, 'COMMA', 0, 'POINT')}">UGX 0</div>
+            <div class="kpi-note" th:text="#{dash.kpi.deferredNote}">Unpaid credit balances</div>
+        </div>
+
+        <div class="kpi-card green">
+            <div class="kpi-label" th:text="#{dash.kpi.clinic}">Tire Clinic Revenue</div>
+            <div class="kpi-value" th:text="'UGX ' + ${#numbers.formatDecimal(clinicRevenue, 1, 'COMMA', 0, 'POINT')}">UGX 0</div>
+            <div class="kpi-note" th:text="#{dash.kpi.clinicNote}">Total repair service fees</div>
+        </div>
+    </section>
+
+    <!-- Low Stock Alert Table -->
+    <section class="card">
+        <h2 th:text="#{dash.sec.lowStock}">Low-Stock Alerts</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:text="#{th.itemName}">Item Name</th>
+                    <th th:text="#{th.category}">Category</th>
+                    <th th:text="#{th.origin}">Origin</th>
+                    <th class="num" th:text="#{th.qtyLeft}">Qty Left</th>
+                    <th th:text="#{th.action}">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(lowStockItems)}">
+                    <td colspan="5" class="empty" th:text="#{dash.empty.lowStock}">All well stocked.</td>
+                </tr>
+                <tr th:each="item : ${lowStockItems}">
+                    <td th:text="${item.itemName}">Item</td>
+                    <td th:text="${item.category}">NEW_TIRE</td>
+                    <td th:text="${item.originCountry}">Italy</td>
+                    <td class="num"><span class="badge badge-red" th:text="${item.quantity}">0</span></td>
+                    <td><a href="/inventory" class="btn btn-primary btn-sm" th:text="#{dash.btn.restock}">Restock</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Outstanding Deferred Credit Table -->
+    <section class="card">
+        <h2 th:text="#{dash.sec.deferred}">Outstanding Deferred Balances</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:text="#{th.customer}">Customer</th>
+                    <th th:text="#{th.type}">Type</th>
+                    <th th:text="#{th.itemSold}">Item Sold</th>
+                    <th th:text="#{th.dueDate}">Due Date</th>
+                    <th class="num" th:text="#{th.balanceDue}">Balance Due (UGX)</th>
+                    <th th:text="#{th.status}">Status</th>
+                    <th th:text="#{th.action}">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(deferredSales)}">
+                    <td colspan="7" class="empty" th:text="#{dash.empty.deferred}">No unpaid balances.</td>
+                </tr>
+                <tr th:each="sale : ${deferredSales}">
+                    <td th:text="${sale.customerName}">Customer</td>
+                    <td th:text="${sale.customerType}">ORGANIZATION</td>
+                    <td th:text="${sale.inventory.itemName}">Tire</td>
+                    <td th:text="${sale.dueDate}">2026-12-30</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(sale.balanceDue, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td><span class="badge badge-amber" th:text="${sale.paymentStatus}">PARTIAL</span></td>
+                    <td><a href="/sales" class="btn btn-success btn-sm" th:text="#{dash.btn.recordPay}">Record Payment</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

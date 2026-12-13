@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{login.title}">Sign In — AutoXpress Uganda Limited</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css?v=5">
+</head>
+<body>
+
+<main class="login-shell">
+    <section class="login-card">
+        <div class="login-lang-row">
+            <a class="globe-lang-btn"
+               th:href="@{/login(lang=${#locale.language == 'ar' ? 'en' : 'ar'})}"
+               th:title="${#locale.language == 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="2" y1="12" x2="22" y2="12"/>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                <span th:text="${#locale.language == 'ar' ? 'EN' : 'عربي'}">عربي</span>
+            </a>
+        </div>
+
+        <div class="login-hero">
+            <div class="login-badge">AX</div>
+            <h1 th:text="#{app.brand}">AutoXpress Uganda Ltd</h1>
+            <div class="login-loc" th:text="${#locale.language == 'ar' ? 'كمبالا' : 'Kampala'}">Kampala</div>
+        </div>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <form method="post" action="/login" autocomplete="off">
+            <div class="form-group">
+                <label for="username" th:text="#{login.username}">Username</label>
+                <input id="username" name="username" type="text" required autofocus placeholder="root" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="password" th:text="#{login.password}">Password</label>
+                <input id="password" name="password" type="password" required placeholder="••••" autocomplete="new-password">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" th:text="#{login.button}">Sign In</button>
+        </form>
+
+        <div class="login-footer">
+            AutoXpress Uganda Limited &bull; Ready4IT Capstone
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

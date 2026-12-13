@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{sales.title}">Sales &amp; Credit — AutoXpress Uganda Limited</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css?v=6">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-top">
+        <a href="/" class="brand">
+            <span class="brand-mark">AX</span>
+            <span class="brand-info">
+                <strong th:text="#{app.brand}">AutoXpress Uganda Ltd</strong>
+                <small th:text="#{app.location}">Kisenyi, Kampala</small>
+            </span>
+        </a>
+        <div class="nav-actions">
+            <a href="/password" class="pass-btn" th:title="#{nav.password}" aria-label="Change Password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                </svg>
+            </a>
+            <a class="lang-btn"
+               th:href="@{/sales(lang=${#locale.language == 'ar' ? 'en' : 'ar'})}"
+               th:text="#{nav.switchLang}">ar</a>
+            <form method="post" action="/logout" class="logout-form">
+                <button type="submit" class="logout-btn" th:text="#{nav.logout}">Logout</button>
+            </form>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a href="/" th:text="#{nav.dashboard}">Dashboard</a>
+        <a href="/inventory" th:text="#{nav.inventory}">Inventory</a>
+        <a href="/sales" class="active" th:text="#{nav.sales}">Sales &amp; Credit</a>
+        <a href="/clinic" th:text="#{nav.clinic}">Tire Clinic</a>
+    </div>
+</nav>
+
+<main class="container">
+    <h1 th:text="#{sales.heading}">Sales &amp; Deferred Payments</h1>
+    <p class="subtitle" th:text="#{sales.subtitle}">Record Cash or Deferred sales.</p>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <!-- Record Sale Form -->
+    <section class="card">
+        <h2 th:text="#{sales.form.title}">+ Record New Sale</h2>
+        <form method="post" action="/sales/add">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="inventoryId" th:text="#{sales.field.item}">Select Stock Item *</label>
+                    <select id="inventoryId" name="inventoryId" required>
+                        <option value="" th:text="#{sales.field.itemOpt}">-- Choose Tire or Spare Part --</option>
+                        <option th:each="item : ${inventories}"
+                                th:value="${item.id}"
+                                th:text="${item.itemName} + ' (' + ${item.originCountry} + ' | ' + ${item.quantity} + ' | UGX ' + ${#numbers.formatDecimal(item.resalePrice, 1, 'COMMA', 0, 'POINT')} + ')'">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantitySold" th:text="#{sales.field.qty}">Quantity Sold *</label>
+                    <input id="quantitySold" name="quantitySold" type="number" min="1" value="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="customerName" th:text="#{sales.field.customer}">Customer Name *</label>
+                    <input id="customerName" name="customerName" type="text" required placeholder="Mukasa Ronald / Nile Safari Ltd">
+                </div>
+
+                <div class="form-group">
+                    <label for="customerType" th:text="#{sales.field.custType}">Customer Type *</label>
+                    <select id="customerType" name="customerType" required>
+                        <option value="INDIVIDUAL" th:text="#{opt.individual}">Individual</option>
+                        <option value="ORGANIZATION" th:text="#{opt.organization}">Organization</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentType" th:text="#{sales.field.payType}">Payment Arrangement *</label>
+                    <select id="paymentType" name="paymentType" required>
+                        <option value="CASH" th:text="#{opt.cashFull}">Cash (Paid in Full)</option>
+                        <option value="DEFERRED" th:text="#{opt.deferredCredit}">Deferred / Credit</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="amountPaid" th:text="#{sales.field.deposit}">Initial Deposit Paid</label>
+                    <input id="amountPaid" name="amountPaid" type="number" min="0" step="any" value="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="dueDate" th:text="#{sales.field.dueDate}">Due Date</label>
+                    <input id="dueDate" name="dueDate" type="date" th:value="${defaultDueDate}">
+                </div>
+
+                <div class="form-group">
+                    <label for="saleDate" th:text="#{sales.field.date}">Sale Date *</label>
+                    <input id="saleDate" name="saleDate" type="date" th:value="${today}" required>
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button type="submit" class="btn btn-primary" th:text="#{sales.btn.record}">Record Sale</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Sales Table -->
+    <section class="card">
+        <h2 th:text="#{sales.table.title}">Sales Ledger</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:text="#{th.date}">Date</th>
+                    <th th:text="#{th.customer}">Customer</th>
+                    <th th:text="#{th.itemSold}">Item Sold</th>
+                    <th class="num" th:text="#{th.qty}">Qty</th>
+                    <th th:text="#{th.payment}">Payment</th>
+                    <th class="num" th:text="#{th.totalUgx}">Total (UGX)</th>
+                    <th class="num" th:text="#{th.profit}">Profit</th>
+                    <th class="num" th:text="#{th.paid}">Paid</th>
+                    <th class="num" th:text="#{th.balanceDue}">Balance Due</th>
+                    <th th:text="#{th.status}">Status</th>
+                    <th th:text="#{th.payBalance}">Pay Balance</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(sales)}">
+                    <td colspan="11" class="empty" th:text="#{sales.empty}">No sales recorded yet.</td>
+                </tr>
+                <tr th:each="sale : ${sales}">
+                    <td th:text="${sale.saleDate}">2026-12-04</td>
+                    <td>
+                        <strong th:text="${sale.customerName}">Customer</strong><br>
+                        <small style="color:#94a3b8;" th:text="${sale.customerType}">INDIVIDUAL</small>
+                    </td>
+                    <td th:text="${sale.inventory.itemName}">Item</td>
+                    <td class="num" th:text="${sale.quantitySold}">1</td>
+                    <td><span th:class="${sale.paymentType == 'CASH'} ? 'badge badge-green' : 'badge badge-blue'"
+                              th:text="${sale.paymentType}">CASH</span></td>
+                    <td class="num" th:text="${#numbers.formatDecimal(sale.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td class="num" style="color:#6ee7b7;" th:text="'+' + ${#numbers.formatDecimal(sale.profit, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(sale.amountPaid, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td class="num" style="color:#fcd34d;" th:text="${#numbers.formatDecimal(sale.balanceDue, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td>
+                        <span th:class="${sale.paymentStatus == 'PAID'} ? 'badge badge-green' : (${sale.paymentStatus == 'PARTIAL'} ? 'badge badge-amber' : 'badge badge-red')"
+                              th:text="${sale.paymentStatus}">PAID</span>
+                        <div th:if="${sale.dueDate != null and sale.paymentStatus != 'PAID'}"
+                             style="font-size:0.74rem;color:#94a3b8;" th:text="#{sales.duePrefix} + ' ' + ${sale.dueDate}"></div>
+                    </td>
+                    <td>
+                        <form th:if="${sale.paymentStatus != 'PAID'}" method="post" th:action="@{/sales/pay/{id}(id=${sale.id})}" class="inline-form">
+                            <input type="number" name="paymentAmount" min="1" step="any" th:max="${sale.balanceDue}" th:value="${sale.balanceDue}" required>
+                            <button type="submit" class="btn btn-success btn-sm" th:text="#{sales.btn.pay}">Pay</button>
+                        </form>
+                        <span th:if="${sale.paymentStatus == 'PAID'}" style="color:#6ee7b7;font-size:0.8rem;" th:text="#{sales.settled}">Settled</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>
