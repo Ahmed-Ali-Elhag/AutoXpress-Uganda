@@ -89,7 +89,7 @@ class AutoXpressIntegrationTest {
                 .andExpect(redirectedUrl("/password"))
                 .andExpect(flash().attributeExists("success"));
 
-        assertThat(loginRepo.findByUsername("root").orElseThrow().getPassword()).isEqualTo("kampala2026");
+        assertThat(loginRepo.findAll().getFirst().getPassword()).isEqualTo("kampala2026");
 
         // Old password now fails; new password succeeds
         mockMvc.perform(post("/login")
@@ -105,13 +105,17 @@ class AutoXpressIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/"));
 
-        // Default language is English (LTR), switch to Arabic (RTL)
+        // Default language is English (LTR) & default theme is Light Mode
         mockMvc.perform(get("/").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("dir=\"ltr\"")));
-        mockMvc.perform(get("/").session(session).param("lang", "ar"))
+                .andExpect(content().string(containsString("dir=\"ltr\"")))
+                .andExpect(content().string(containsString("data-theme=\"light\"")));
+
+        // Switch to Dark Mode and Arabic (RTL)
+        mockMvc.perform(get("/").session(session).param("lang", "ar").param("theme", "dark"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("dir=\"rtl\"")))
+                .andExpect(content().string(containsString("data-theme=\"dark\"")))
                 .andExpect(content().string(containsString("لوحة العمليات الرئيسية")));
     }
 
@@ -121,6 +125,17 @@ class AutoXpressIntegrationTest {
         Inventory tire = inventoryRepo.save(new Inventory(
                 "Pirelli Test", "NEW_TIRE", "265/65 R17", "Italy",
                 5, new BigDecimal("400000"), new BigDecimal("550000"), LocalDate.now()));
+
+        // Invalid SaleDto (blank customerName, quantity 0) returns sales view with BindingResult errors
+        mockMvc.perform(post("/sales/add").session(session)
+                        .param("inventoryId", tire.getId().toString())
+                        .param("customerName", "")
+                        .param("customerType", "INDIVIDUAL")
+                        .param("quantitySold", "0")
+                        .param("paymentType", "CASH"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("sales/index"))
+                .andExpect(model().attributeHasFieldErrors("saleDto", "customerName", "quantitySold"));
 
         // Oversell attempt (6 > 5) rejected
         mockMvc.perform(post("/sales/add").session(session)
@@ -164,8 +179,67 @@ class AutoXpressIntegrationTest {
     }
 
     @Test
+    void shouldValidateDtoAndEditStockItem() throws Exception {
+        MockHttpSession session = loggedInSession();
+
+        // Invalid DTO (blank itemName, negative quantity) returns inventory view with BindingResult errors
+        mockMvc.perform(post("/inventory/add").session(session)
+                        .param("itemName", "")
+                        .param("category", "NEW_TIRE")
+                        .param("vehicleSize", "265/65 R17")
+                        .param("originCountry", "Italy")
+                        .param("quantity", "-2")
+                        .param("unitCost", "0")
+                        .param("resalePrice", "500000")
+                        .param("arrivalDate", LocalDate.now().toString()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("inventory/index"))
+                .andExpect(model().attributeHasFieldErrors("inventoryDto", "itemName", "quantity", "unitCost"));
+
+        // Create valid item, then open Edit form and Update it
+        Inventory tire = inventoryRepo.save(new Inventory(
+                "Original Tire", "NEW_TIRE", "225/65 R17", "Germany",
+                8, new BigDecimal("400000"), new BigDecimal("540000"), LocalDate.now()));
+
+        mockMvc.perform(get("/inventory/edit/" + tire.getId()).session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("inventory/edit"));
+
+        mockMvc.perform(post("/inventory/edit/" + tire.getId()).session(session)
+                        .param("itemName", "Updated Continental Tire")
+                        .param("category", "NEW_TIRE")
+                        .param("vehicleSize", "225/65 R17 (RAV4)")
+                        .param("originCountry", "Germany")
+                        .param("quantity", "12")
+                        .param("unitCost", "410000")
+                        .param("resalePrice", "580000")
+                        .param("arrivalDate", LocalDate.now().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/inventory"))
+                .andExpect(flash().attributeExists("success"));
+
+        Inventory updated = inventoryRepo.findById(tire.getId()).orElseThrow();
+        assertThat(updated.getItemName()).isEqualTo("Updated Continental Tire");
+        assertThat(updated.getQuantity()).isEqualTo(12);
+        assertThat(updated.getResalePrice()).isEqualByComparingTo("580000");
+    }
+
+    @Test
     void shouldLogAndSettleTireClinicService() throws Exception {
         MockHttpSession session = loggedInSession();
+
+        // Invalid TireClinicDto (blank motoristName & vehicleReg) returns clinic view with BindingResult errors
+        mockMvc.perform(post("/clinic/add").session(session)
+                        .param("motoristName", "")
+                        .param("vehicleReg", "")
+                        .param("damageDescription", "Nail puncture")
+                        .param("serviceDone", "Mushroom plug")
+                        .param("serviceFee", "0")
+                        .param("paymentStatus", "PAID"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("clinic/index"))
+                .andExpect(model().attributeHasFieldErrors("clinicDto", "motoristName", "vehicleReg", "serviceFee"));
+
         mockMvc.perform(post("/clinic/add").session(session)
                         .param("motoristName", "Mukasa Ronald")
                         .param("motoristPhone", "+256 772 000111")

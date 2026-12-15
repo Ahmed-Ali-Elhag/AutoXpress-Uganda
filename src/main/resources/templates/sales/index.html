@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:lang="${#locale.language}"
-      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}"
+      th:data-theme="${session.THEME != null ? session.THEME : 'light'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="#{sales.title}">Sales &amp; Credit — AutoXpress Uganda Limited</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/css/style.css?v=6">
+    <link rel="stylesheet" href="/css/style.css?v=7">
 </head>
 <body>
 
@@ -21,6 +22,21 @@
             </span>
         </a>
         <div class="nav-actions">
+            <a class="theme-btn"
+               th:href="@{/sales(theme=${session.THEME == 'dark' ? 'light' : 'dark'})}"
+               th:title="${session.THEME == 'dark' ? 'Light Mode' : 'Dark Mode'}"
+               aria-label="Toggle Theme">
+                <svg th:if="${session.THEME == 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg th:if="${session.THEME != 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </a>
             <a href="/password" class="pass-btn" th:title="#{nav.password}" aria-label="Change Password">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
@@ -49,61 +65,68 @@
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
     <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-    <!-- Record Sale Form -->
+    <!-- Record Sale Form (Thymeleaf DTO + @Valid + BindingResult) -->
     <section class="card">
         <h2 th:text="#{sales.form.title}">+ Record New Sale</h2>
-        <form method="post" action="/sales/add">
+        <form method="post" th:action="@{/sales/add}" th:object="${saleDto}">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="inventoryId" th:text="#{sales.field.item}">Select Stock Item *</label>
-                    <select id="inventoryId" name="inventoryId" required>
+                    <select id="inventoryId" th:field="*{inventoryId}" required>
                         <option value="" th:text="#{sales.field.itemOpt}">-- Choose Tire or Spare Part --</option>
                         <option th:each="item : ${inventories}"
                                 th:value="${item.id}"
                                 th:text="${item.itemName} + ' (' + ${item.originCountry} + ' | ' + ${item.quantity} + ' | UGX ' + ${#numbers.formatDecimal(item.resalePrice, 1, 'COMMA', 0, 'POINT')} + ')'">
                         </option>
                     </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('inventoryId')}" th:errors="*{inventoryId}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="quantitySold" th:text="#{sales.field.qty}">Quantity Sold *</label>
-                    <input id="quantitySold" name="quantitySold" type="number" min="1" value="1" required>
+                    <input id="quantitySold" type="number" min="1" th:field="*{quantitySold}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('quantitySold')}" th:errors="*{quantitySold}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="customerName" th:text="#{sales.field.customer}">Customer Name *</label>
-                    <input id="customerName" name="customerName" type="text" required placeholder="Mukasa Ronald / Nile Safari Ltd">
+                    <input id="customerName" type="text" th:field="*{customerName}" required placeholder="Mukasa Ronald / Nile Safari Ltd">
+                    <p class="field-error" th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="customerType" th:text="#{sales.field.custType}">Customer Type *</label>
-                    <select id="customerType" name="customerType" required>
+                    <select id="customerType" th:field="*{customerType}" required>
                         <option value="INDIVIDUAL" th:text="#{opt.individual}">Individual</option>
                         <option value="ORGANIZATION" th:text="#{opt.organization}">Organization</option>
                     </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('customerType')}" th:errors="*{customerType}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="paymentType" th:text="#{sales.field.payType}">Payment Arrangement *</label>
-                    <select id="paymentType" name="paymentType" required>
+                    <select id="paymentType" th:field="*{paymentType}" required>
                         <option value="CASH" th:text="#{opt.cashFull}">Cash (Paid in Full)</option>
                         <option value="DEFERRED" th:text="#{opt.deferredCredit}">Deferred / Credit</option>
                     </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('paymentType')}" th:errors="*{paymentType}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="amountPaid" th:text="#{sales.field.deposit}">Initial Deposit Paid</label>
-                    <input id="amountPaid" name="amountPaid" type="number" min="0" step="any" value="0">
+                    <input id="amountPaid" type="number" min="0" step="any" th:field="*{amountPaid}">
+                    <p class="field-error" th:if="${#fields.hasErrors('amountPaid')}" th:errors="*{amountPaid}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="dueDate" th:text="#{sales.field.dueDate}">Due Date</label>
-                    <input id="dueDate" name="dueDate" type="date" th:value="${defaultDueDate}">
+                    <input id="dueDate" type="date" th:field="*{dueDate}">
                 </div>
 
                 <div class="form-group">
                     <label for="saleDate" th:text="#{sales.field.date}">Sale Date *</label>
-                    <input id="saleDate" name="saleDate" type="date" th:value="${today}" required>
+                    <input id="saleDate" type="date" th:field="*{saleDate}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('saleDate')}" th:errors="*{saleDate}"></p>
                 </div>
             </div>
             <div style="margin-top:14px;">
@@ -140,28 +163,28 @@
                     <td th:text="${sale.saleDate}">2026-12-04</td>
                     <td>
                         <strong th:text="${sale.customerName}">Customer</strong><br>
-                        <small style="color:#94a3b8;" th:text="${sale.customerType}">INDIVIDUAL</small>
+                        <small class="text-muted" th:text="${sale.customerType}">INDIVIDUAL</small>
                     </td>
                     <td th:text="${sale.inventory.itemName}">Item</td>
                     <td class="num" th:text="${sale.quantitySold}">1</td>
                     <td><span th:class="${sale.paymentType == 'CASH'} ? 'badge badge-green' : 'badge badge-blue'"
                               th:text="${sale.paymentType}">CASH</span></td>
                     <td class="num" th:text="${#numbers.formatDecimal(sale.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</td>
-                    <td class="num" style="color:#6ee7b7;" th:text="'+' + ${#numbers.formatDecimal(sale.profit, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td class="num text-profit" th:text="'+' + ${#numbers.formatDecimal(sale.profit, 1, 'COMMA', 0, 'POINT')}">0</td>
                     <td class="num" th:text="${#numbers.formatDecimal(sale.amountPaid, 1, 'COMMA', 0, 'POINT')}">0</td>
-                    <td class="num" style="color:#fcd34d;" th:text="${#numbers.formatDecimal(sale.balanceDue, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td class="num text-balance" th:text="${#numbers.formatDecimal(sale.balanceDue, 1, 'COMMA', 0, 'POINT')}">0</td>
                     <td>
                         <span th:class="${sale.paymentStatus == 'PAID'} ? 'badge badge-green' : (${sale.paymentStatus == 'PARTIAL'} ? 'badge badge-amber' : 'badge badge-red')"
                               th:text="${sale.paymentStatus}">PAID</span>
                         <div th:if="${sale.dueDate != null and sale.paymentStatus != 'PAID'}"
-                             style="font-size:0.74rem;color:#94a3b8;" th:text="#{sales.duePrefix} + ' ' + ${sale.dueDate}"></div>
+                             class="text-muted" style="font-size:0.74rem;" th:text="#{sales.duePrefix} + ' ' + ${sale.dueDate}"></div>
                     </td>
                     <td>
                         <form th:if="${sale.paymentStatus != 'PAID'}" method="post" th:action="@{/sales/pay/{id}(id=${sale.id})}" class="inline-form">
                             <input type="number" name="paymentAmount" min="1" step="any" th:max="${sale.balanceDue}" th:value="${sale.balanceDue}" required>
                             <button type="submit" class="btn btn-success btn-sm" th:text="#{sales.btn.pay}">Pay</button>
                         </form>
-                        <span th:if="${sale.paymentStatus == 'PAID'}" style="color:#6ee7b7;font-size:0.8rem;" th:text="#{sales.settled}">Settled</span>
+                        <span th:if="${sale.paymentStatus == 'PAID'}" class="text-profit" style="font-size:0.8rem;" th:text="#{sales.settled}">Settled</span>
                     </td>
                 </tr>
                 </tbody>

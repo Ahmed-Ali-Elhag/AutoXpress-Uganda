@@ -17,7 +17,8 @@ import java.util.Locale;
 /**
  * Configures:
  * 1) Bilingual support (English default + Arabic via ?lang=ar / ?lang=en stored in HttpSession).
- * 2) Simple session-based login guard requiring username=root and password=root.
+ * 2) Theme switcher (Light Mode default + Dark Mode via ?theme=dark / ?theme=light stored in HttpSession).
+ * 3) Simple session-based login guard backed by the MySQL `login` table.
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -34,6 +35,20 @@ public class WebConfig implements WebMvcConfigurer {
         LocaleChangeInterceptor interceptor = new LocaleChangeInterceptor();
         interceptor.setParamName("lang");
         return interceptor;
+    }
+
+    @Bean
+    public HandlerInterceptor themeInterceptor() {
+        return new HandlerInterceptor() {
+            @Override
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                String themeParam = request.getParameter("theme");
+                if ("dark".equalsIgnoreCase(themeParam) || "light".equalsIgnoreCase(themeParam)) {
+                    request.getSession(true).setAttribute("THEME", themeParam.toLowerCase());
+                }
+                return true;
+            }
+        };
     }
 
     @Bean
@@ -55,6 +70,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(localeChangeInterceptor());
+        registry.addInterceptor(themeInterceptor());
         registry.addInterceptor(authInterceptor())
                 .addPathPatterns("/**")
                 .excludePathPatterns("/login", "/logout", "/css/**", "/favicon.svg", "/favicon.ico", "/error");

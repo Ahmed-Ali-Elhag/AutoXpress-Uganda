@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:lang="${#locale.language}"
-      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}"
+      th:data-theme="${session.THEME != null ? session.THEME : 'light'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="#{clinic.title}">Tire Clinic — AutoXpress Uganda Limited</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/css/style.css?v=6">
+    <link rel="stylesheet" href="/css/style.css?v=7">
 </head>
 <body>
 
@@ -21,6 +22,21 @@
             </span>
         </a>
         <div class="nav-actions">
+            <a class="theme-btn"
+               th:href="@{/clinic(theme=${session.THEME == 'dark' ? 'light' : 'dark'})}"
+               th:title="${session.THEME == 'dark' ? 'Light Mode' : 'Dark Mode'}"
+               aria-label="Toggle Theme">
+                <svg th:if="${session.THEME == 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg th:if="${session.THEME != 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </a>
             <a href="/password" class="pass-btn" th:title="#{nav.password}" aria-label="Change Password">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
@@ -49,52 +65,60 @@
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
     <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-    <!-- Log Tire Clinic Service Form -->
+    <!-- Log Tire Clinic Service Form (Thymeleaf DTO + @Valid + BindingResult) -->
     <section class="card">
         <h2 th:text="#{clinic.form.title}">+ Log Tire Repair Service</h2>
-        <form method="post" action="/clinic/add">
+        <form method="post" th:action="@{/clinic/add}" th:object="${clinicDto}">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="motoristName" th:text="#{clinic.field.name}">Motorist Name *</label>
-                    <input id="motoristName" name="motoristName" type="text" required placeholder="Byaruhanga Moses">
+                    <input id="motoristName" type="text" th:field="*{motoristName}" required placeholder="Byaruhanga Moses">
+                    <p class="field-error" th:if="${#fields.hasErrors('motoristName')}" th:errors="*{motoristName}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="motoristPhone" th:text="#{clinic.field.phone}">Phone Number *</label>
-                    <input id="motoristPhone" name="motoristPhone" type="text" required placeholder="+256 7XX XXXXXX">
+                    <input id="motoristPhone" type="text" th:field="*{motoristPhone}" required placeholder="+256 7XX XXXXXX">
+                    <p class="field-error" th:if="${#fields.hasErrors('motoristPhone')}" th:errors="*{motoristPhone}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="vehicleReg" th:text="#{clinic.field.reg}">Vehicle Registration *</label>
-                    <input id="vehicleReg" name="vehicleReg" type="text" required placeholder="UBG 482K">
+                    <input id="vehicleReg" type="text" th:field="*{vehicleReg}" required placeholder="UBG 482K">
+                    <p class="field-error" th:if="${#fields.hasErrors('vehicleReg')}" th:errors="*{vehicleReg}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="damageDescription" th:text="#{clinic.field.damage}">Tire Damage / Issue *</label>
-                    <input id="damageDescription" name="damageDescription" type="text" required>
+                    <input id="damageDescription" type="text" th:field="*{damageDescription}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('damageDescription')}" th:errors="*{damageDescription}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="serviceDone" th:text="#{clinic.field.service}">Service / Repair Done *</label>
-                    <input id="serviceDone" name="serviceDone" type="text" required>
+                    <input id="serviceDone" type="text" th:field="*{serviceDone}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('serviceDone')}" th:errors="*{serviceDone}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="serviceFee" th:text="#{clinic.field.fee}">Service Fee (UGX) *</label>
-                    <input id="serviceFee" name="serviceFee" type="number" min="1" step="any" required placeholder="45000">
+                    <input id="serviceFee" type="number" min="1" step="any" th:field="*{serviceFee}" required placeholder="45000">
+                    <p class="field-error" th:if="${#fields.hasErrors('serviceFee')}" th:errors="*{serviceFee}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="paymentStatus" th:text="#{clinic.field.status}">Payment Status *</label>
-                    <select id="paymentStatus" name="paymentStatus" required>
+                    <select id="paymentStatus" th:field="*{paymentStatus}" required>
                         <option value="PAID" th:text="#{opt.paidCash}">Paid (Cash)</option>
                         <option value="DEFERRED" th:text="#{opt.deferredCredit}">Deferred / Credit</option>
                     </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('paymentStatus')}" th:errors="*{paymentStatus}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="serviceDate" th:text="#{clinic.field.date}">Service Date *</label>
-                    <input id="serviceDate" name="serviceDate" type="date" th:value="${today}" required>
+                    <input id="serviceDate" type="date" th:field="*{serviceDate}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('serviceDate')}" th:errors="*{serviceDate}"></p>
                 </div>
             </div>
             <div style="margin-top:14px;">
@@ -128,9 +152,9 @@
                     <td th:text="${log.serviceDate}">2026-12-04</td>
                     <td>
                         <strong th:text="${log.motoristName}">Motorist</strong><br>
-                        <small style="color:#94a3b8;" th:text="${log.motoristPhone}">+256</small>
+                        <small class="text-muted" th:text="${log.motoristPhone}">+256</small>
                     </td>
-                    <td><strong style="color:#fbbf24;" th:text="${log.vehicleReg}">UBG 482K</strong></td>
+                    <td><strong class="text-accent" th:text="${log.vehicleReg}">UBG 482K</strong></td>
                     <td th:text="${log.damageDescription}">Damage</td>
                     <td th:text="${log.serviceDone}">Repair</td>
                     <td class="num" th:text="${#numbers.formatDecimal(log.serviceFee, 1, 'COMMA', 0, 'POINT')}">0</td>
@@ -142,7 +166,7 @@
                         <form th:if="${log.paymentStatus != 'PAID'}" method="post" th:action="@{/clinic/pay/{id}(id=${log.id})}" class="inline-form">
                             <button type="submit" class="btn btn-success btn-sm" th:text="#{clinic.btn.markPaid}">Mark Paid</button>
                         </form>
-                        <span th:if="${log.paymentStatus == 'PAID'}" style="color:#6ee7b7;font-size:0.8rem;" th:text="#{sales.settled}">Settled</span>
+                        <span th:if="${log.paymentStatus == 'PAID'}" class="text-profit" style="font-size:0.8rem;" th:text="#{sales.settled}">Settled</span>
                     </td>
                 </tr>
                 </tbody>

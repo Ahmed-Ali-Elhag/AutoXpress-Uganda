@@ -5,4 +5,7 @@ target/
 *.log
 .DS_Store
 Thumbs.db
+*.docx
+docs/
+start-autoxpress.bat
 

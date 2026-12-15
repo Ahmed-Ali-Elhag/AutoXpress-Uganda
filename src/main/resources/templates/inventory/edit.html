@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}"
+      th:data-theme="${session.THEME != null ? session.THEME : 'light'}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{inv.edit.title}">Edit Stock Item — AutoXpress Uganda Limited</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css?v=8">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-top">
+        <a href="/" class="brand">
+            <span class="brand-mark">AX</span>
+            <span class="brand-info">
+                <strong th:text="#{app.brand}">AutoXpress Uganda Ltd</strong>
+                <small th:text="#{app.location}">Kisenyi, Kampala</small>
+            </span>
+        </a>
+        <div class="nav-actions">
+            <a class="theme-btn"
+               th:href="@{/inventory/edit/{id}(id=${itemId}, theme=${session.THEME == 'dark' ? 'light' : 'dark'})}"
+               th:title="${session.THEME == 'dark' ? 'Light Mode' : 'Dark Mode'}"
+               aria-label="Toggle Theme">
+                <svg th:if="${session.THEME == 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg th:if="${session.THEME != 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </a>
+            <a href="/password" class="pass-btn" th:title="#{nav.password}" aria-label="Change Password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                </svg>
+            </a>
+            <a class="lang-btn"
+               th:href="@{/inventory/edit/{id}(id=${itemId}, lang=${#locale.language == 'ar' ? 'en' : 'ar'})}"
+               th:text="#{nav.switchLang}">ar</a>
+            <form method="post" action="/logout" class="logout-form">
+                <button type="submit" class="logout-btn" th:text="#{nav.logout}">Logout</button>
+            </form>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a href="/" th:text="#{nav.dashboard}">Dashboard</a>
+        <a href="/inventory" class="active" th:text="#{nav.inventory}">Inventory</a>
+        <a href="/sales" th:text="#{nav.sales}">Sales &amp; Credit</a>
+        <a href="/clinic" th:text="#{nav.clinic}">Tire Clinic</a>
+    </div>
+</nav>
+
+<main class="container">
+    <section class="card" style="max-width:760px;margin:12px auto;">
+        <h2 th:text="#{inv.edit.heading} + ' #' + ${itemId}">Edit Stock Item</h2>
+        <p class="subtitle" style="margin-bottom:16px;" th:text="#{inv.edit.subtitle}">Update item details in MySQL.</p>
+
+        <form method="post" th:action="@{/inventory/edit/{id}(id=${itemId})}" th:object="${inventoryDto}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="itemName" th:text="#{inv.field.name}">Item Name *</label>
+                    <input id="itemName" type="text" th:field="*{itemName}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('itemName')}" th:errors="*{itemName}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="category" th:text="#{inv.field.category}">Category *</label>
+                    <select id="category" th:field="*{category}" required>
+                        <option value="NEW_TIRE" th:text="#{opt.newTire}">New Tire</option>
+                        <option value="USED_TIRE" th:text="#{opt.usedTire}">Used Tire</option>
+                        <option value="SPARE_PART" th:text="#{opt.sparePart}">Spare Part</option>
+                    </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="vehicleSize" th:text="#{inv.field.size}">Vehicle Compatibility / Size *</label>
+                    <input id="vehicleSize" type="text" th:field="*{vehicleSize}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('vehicleSize')}" th:errors="*{vehicleSize}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="originCountry" th:text="#{inv.field.origin}">Origin Country *</label>
+                    <select id="originCountry" th:field="*{originCountry}" required>
+                        <option value="Italy" th:text="#{opt.italy}">Italy</option>
+                        <option value="Germany" th:text="#{opt.germany}">Germany</option>
+                        <option value="Japan" th:text="#{opt.japan}">Japan</option>
+                        <option value="Kenya" th:text="#{opt.kenya}">Kenya</option>
+                        <option value="China" th:text="#{opt.china}">China</option>
+                    </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('originCountry')}" th:errors="*{originCountry}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantity" th:text="#{inv.field.qty}">Quantity *</label>
+                    <input id="quantity" type="number" min="0" th:field="*{quantity}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="unitCost" th:text="#{inv.field.cost}">Unit Cost (UGX) *</label>
+                    <input id="unitCost" type="number" min="1" step="any" th:field="*{unitCost}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('unitCost')}" th:errors="*{unitCost}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="resalePrice" th:text="#{inv.field.price}">Resale Price (UGX) *</label>
+                    <input id="resalePrice" type="number" min="1" step="any" th:field="*{resalePrice}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('resalePrice')}" th:errors="*{resalePrice}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="arrivalDate" th:text="#{inv.field.arrival}">Arrival Date *</label>
+                    <input id="arrivalDate" type="date" th:field="*{arrivalDate}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('arrivalDate')}" th:errors="*{arrivalDate}"></p>
+                </div>
+            </div>
+
+            <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary" th:text="#{inv.btn.update}">Update Item</button>
+                <a href="/inventory" class="btn btn-secondary" th:text="#{inv.btn.cancel}">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+
+</body>
+</html>

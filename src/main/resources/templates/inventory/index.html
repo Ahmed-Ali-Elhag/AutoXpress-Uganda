@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:lang="${#locale.language}"
-      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}"
+      th:data-theme="${session.THEME != null ? session.THEME : 'light'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="#{inv.title}">Inventory — AutoXpress Uganda Limited</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/css/style.css?v=6">
+    <link rel="stylesheet" href="/css/style.css?v=8">
 </head>
 <body>
 
@@ -21,6 +22,21 @@
             </span>
         </a>
         <div class="nav-actions">
+            <a class="theme-btn"
+               th:href="@{/inventory(theme=${session.THEME == 'dark' ? 'light' : 'dark'})}"
+               th:title="${session.THEME == 'dark' ? 'Light Mode' : 'Dark Mode'}"
+               aria-label="Toggle Theme">
+                <svg th:if="${session.THEME == 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg th:if="${session.THEME != 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </a>
             <a href="/password" class="pass-btn" th:title="#{nav.password}" aria-label="Change Password">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
@@ -49,59 +65,67 @@
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
     <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-    <!-- Add Stock Form -->
+    <!-- Add Stock Form (Thymeleaf DTO + @Valid + BindingResult) -->
     <section class="card">
         <h2 th:text="#{inv.form.title}">+ Add New Stock Item</h2>
-        <form method="post" action="/inventory/add">
+        <form method="post" th:action="@{/inventory/add}" th:object="${inventoryDto}">
             <div class="form-grid">
                 <div class="form-group">
                     <label for="itemName" th:text="#{inv.field.name}">Item Name *</label>
-                    <input id="itemName" name="itemName" type="text" required placeholder="Pirelli Scorpion Verde">
+                    <input id="itemName" type="text" th:field="*{itemName}" placeholder="Pirelli Scorpion Verde" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('itemName')}" th:errors="*{itemName}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="category" th:text="#{inv.field.category}">Category *</label>
-                    <select id="category" name="category" required>
+                    <select id="category" th:field="*{category}" required>
                         <option value="NEW_TIRE" th:text="#{opt.newTire}">New Tire</option>
                         <option value="USED_TIRE" th:text="#{opt.usedTire}">Used Tire</option>
                         <option value="SPARE_PART" th:text="#{opt.sparePart}">Spare Part</option>
                     </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="vehicleSize" th:text="#{inv.field.size}">Vehicle Compatibility / Size *</label>
-                    <input id="vehicleSize" name="vehicleSize" type="text" required placeholder="265/65 R17 (Prado)">
+                    <input id="vehicleSize" type="text" th:field="*{vehicleSize}" placeholder="265/65 R17 (Prado)" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('vehicleSize')}" th:errors="*{vehicleSize}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="originCountry" th:text="#{inv.field.origin}">Origin Country *</label>
-                    <select id="originCountry" name="originCountry" required>
+                    <select id="originCountry" th:field="*{originCountry}" required>
                         <option value="Italy" th:text="#{opt.italy}">Italy</option>
                         <option value="Germany" th:text="#{opt.germany}">Germany</option>
                         <option value="Japan" th:text="#{opt.japan}">Japan</option>
                         <option value="Kenya" th:text="#{opt.kenya}">Kenya</option>
                         <option value="China" th:text="#{opt.china}">China</option>
                     </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('originCountry')}" th:errors="*{originCountry}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="quantity" th:text="#{inv.field.qty}">Quantity *</label>
-                    <input id="quantity" name="quantity" type="number" min="1" value="10" required>
+                    <input id="quantity" type="number" min="0" th:field="*{quantity}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="unitCost" th:text="#{inv.field.cost}">Unit Cost (UGX) *</label>
-                    <input id="unitCost" name="unitCost" type="number" min="1" step="any" required placeholder="450000">
+                    <input id="unitCost" type="number" min="1" step="any" th:field="*{unitCost}" placeholder="450000" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('unitCost')}" th:errors="*{unitCost}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="resalePrice" th:text="#{inv.field.price}">Resale Price (UGX) *</label>
-                    <input id="resalePrice" name="resalePrice" type="number" min="1" step="any" required placeholder="620000">
+                    <input id="resalePrice" type="number" min="1" step="any" th:field="*{resalePrice}" placeholder="620000" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('resalePrice')}" th:errors="*{resalePrice}"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="arrivalDate" th:text="#{inv.field.arrival}">Arrival Date *</label>
-                    <input id="arrivalDate" name="arrivalDate" type="date" th:value="${today}" required>
+                    <input id="arrivalDate" type="date" th:field="*{arrivalDate}" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('arrivalDate')}" th:errors="*{arrivalDate}"></p>
                 </div>
             </div>
             <div style="margin-top:14px;">
@@ -143,7 +167,7 @@
                     <td th:text="${item.id}">1</td>
                     <td>
                         <strong th:text="${item.itemName}">Item</strong><br>
-                        <small style="color:#94a3b8;" th:text="${item.vehicleSize}">Size</small>
+                        <small class="text-muted" th:text="${item.vehicleSize}">Size</small>
                     </td>
                     <td><span class="badge badge-blue" th:text="${item.category}">NEW_TIRE</span></td>
                     <td th:text="${item.originCountry}">Italy</td>
@@ -153,16 +177,19 @@
                     </td>
                     <td class="num" th:text="${#numbers.formatDecimal(item.unitCost, 1, 'COMMA', 0, 'POINT')}">0</td>
                     <td class="num" th:text="${#numbers.formatDecimal(item.resalePrice, 1, 'COMMA', 0, 'POINT')}">0</td>
-                    <td class="num" style="color:#6ee7b7;" th:text="'+' + ${#numbers.formatDecimal(item.unitMargin, 1, 'COMMA', 0, 'POINT')}">0</td>
+                    <td class="num text-profit" th:text="'+' + ${#numbers.formatDecimal(item.unitMargin, 1, 'COMMA', 0, 'POINT')}">0</td>
                     <td th:text="${item.arrivalDate}">2026-12-04</td>
                     <td>
-                        <form method="post" th:action="@{/inventory/restock/{id}(id=${item.id})}" class="inline-form">
-                            <input type="number" name="addQty" min="1" value="5" required>
-                            <button type="submit" class="btn btn-success btn-sm" th:text="#{inv.btn.add}">+Add</button>
-                        </form>
-                        <form method="post" th:action="@{/inventory/delete/{id}(id=${item.id})}" class="inline-form" style="margin-inline-start:4px;">
-                            <button type="submit" class="btn btn-danger btn-sm" th:text="#{inv.btn.del}">Del</button>
-                        </form>
+                        <div class="inline-form">
+                            <a th:href="@{/inventory/edit/{id}(id=${item.id})}" class="btn btn-primary btn-sm" th:text="#{inv.btn.edit}">Edit</a>
+                            <form method="post" th:action="@{/inventory/restock/{id}(id=${item.id})}" class="inline-form">
+                                <input type="number" name="addQty" min="1" value="5" required>
+                                <button type="submit" class="btn btn-success btn-sm" th:text="#{inv.btn.add}">+Add</button>
+                            </form>
+                            <form method="post" th:action="@{/inventory/delete/{id}(id=${item.id})}" class="inline-form">
+                                <button type="submit" class="btn btn-danger btn-sm" th:text="#{inv.btn.del}">Del</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 </tbody>

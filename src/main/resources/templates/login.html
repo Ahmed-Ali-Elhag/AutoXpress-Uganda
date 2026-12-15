@@ -1,19 +1,35 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:lang="${#locale.language}"
-      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}">
+      th:dir="${#locale.language == 'ar' ? 'rtl' : 'ltr'}"
+      th:data-theme="${session.THEME != null ? session.THEME : 'light'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="#{login.title}">Sign In — AutoXpress Uganda Limited</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/css/style.css?v=5">
+    <link rel="stylesheet" href="/css/style.css?v=8">
 </head>
 <body>
 
 <main class="login-shell">
     <section class="login-card">
         <div class="login-lang-row">
+            <a class="theme-btn"
+               th:href="@{/login(theme=${session.THEME == 'dark' ? 'light' : 'dark'})}"
+               th:title="${session.THEME == 'dark' ? 'Light Mode' : 'Dark Mode'}"
+               aria-label="Toggle Theme">
+                <svg th:if="${session.THEME == 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg th:if="${session.THEME != 'dark'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </a>
             <a class="globe-lang-btn"
                th:href="@{/login(lang=${#locale.language == 'ar' ? 'en' : 'ar'})}"
                th:title="${#locale.language == 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}">
@@ -35,15 +51,17 @@
         <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
         <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
 
-        <form method="post" action="/login" autocomplete="off">
+        <form method="post" th:action="@{/login}" th:object="${loginDto}" autocomplete="off">
             <div class="form-group">
                 <label for="username" th:text="#{login.username}">Username</label>
-                <input id="username" name="username" type="text" required autofocus placeholder="root" autocomplete="off">
+                <input id="username" th:field="*{username}" type="text" required autofocus placeholder="root" autocomplete="off">
+                <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
             </div>
 
             <div class="form-group">
                 <label for="password" th:text="#{login.password}">Password</label>
-                <input id="password" name="password" type="password" required placeholder="••••" autocomplete="new-password">
+                <input id="password" th:field="*{password}" type="password" required placeholder="••••" autocomplete="new-password">
+                <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block" th:text="#{login.button}">Sign In</button>
